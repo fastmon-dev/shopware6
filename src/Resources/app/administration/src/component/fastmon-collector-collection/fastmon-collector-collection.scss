@@ -1,4 +1,4 @@
-@import "~scss/variables";
+@import '~scss/variables';
 
 // Layout only; the controls bring their own look.
 .fastmon-collector-collection {
@@ -71,7 +71,7 @@
         background: $color-gray-50;
         border: 1px solid $color-gray-300;
         border-radius: 4px;
-        font-family: "SFMono-Regular", Consolas, monospace;
+        font-family: 'SFMono-Regular', Consolas, monospace;
         font-size: 14px;
         margin: 4px 0 10px;
         padding: 9px 12px;

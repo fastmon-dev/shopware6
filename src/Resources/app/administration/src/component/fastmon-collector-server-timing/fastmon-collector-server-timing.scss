@@ -1,4 +1,4 @@
-@import "~scss/variables";
+@import '~scss/variables';
 
 // Layout only; the controls bring their own look.
 .fastmon-collector-server-timing {
@@ -52,7 +52,7 @@
         &::before {
             background: currentcolor;
             border-radius: 50%;
-            content: "";
+            content: '';
             display: block;
             height: 8px;
             width: 8px;

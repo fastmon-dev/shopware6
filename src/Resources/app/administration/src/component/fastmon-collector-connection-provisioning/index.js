@@ -44,7 +44,10 @@ Component.register('fastmon-collector-connection-provisioning', {
 
     computed: {
         needsRelink() {
-            return this.status.provisioned === true && this.status.applicationValid === false;
+            return (
+                this.status.provisioned === true &&
+                this.status.applicationValid === false
+            );
         },
 
         /**
@@ -60,21 +63,45 @@ Component.register('fastmon-collector-connection-provisioning', {
         },
 
         organizationOptions() {
-            return this.organizations.map((org) => ({ id: org.id, value: org.id, label: org.name }));
+            return this.organizations.map((org) => ({
+                id: org.id,
+                value: org.id,
+                label: org.name,
+            }));
         },
 
         environmentOptions() {
             return [
-                { id: 'prod', value: 'prod', label: this.$t('fastmon-collector.environment.prod') },
-                { id: 'dev', value: 'dev', label: this.$t('fastmon-collector.environment.dev') },
+                {
+                    id: 'prod',
+                    value: 'prod',
+                    label: this.$t('fastmon-collector.environment.prod'),
+                },
+                {
+                    id: 'dev',
+                    value: 'dev',
+                    label: this.$t('fastmon-collector.environment.dev'),
+                },
             ];
         },
 
         presetOptions() {
             return [
-                { id: 'minimal', value: 'minimal', label: this.$t('fastmon-collector.preset.minimal') },
-                { id: 'standard', value: 'standard', label: this.$t('fastmon-collector.preset.standard') },
-                { id: 'full', value: 'full', label: this.$t('fastmon-collector.preset.full') },
+                {
+                    id: 'minimal',
+                    value: 'minimal',
+                    label: this.$t('fastmon-collector.preset.minimal'),
+                },
+                {
+                    id: 'standard',
+                    value: 'standard',
+                    label: this.$t('fastmon-collector.preset.standard'),
+                },
+                {
+                    id: 'full',
+                    value: 'full',
+                    label: this.$t('fastmon-collector.preset.full'),
+                },
             ];
         },
 
@@ -104,7 +131,8 @@ Component.register('fastmon-collector-connection-provisioning', {
         loadOrganizations() {
             this.isLoadingOrganizations = true;
 
-            return this.fastmonCollectorService.getOrganizations()
+            return this.fastmonCollectorService
+                .getOrganizations()
                 .then((response) => {
                     this.organizations = response.organizations || [];
 
@@ -133,7 +161,8 @@ Component.register('fastmon-collector-connection-provisioning', {
 
             this.isLoadingApplications = true;
 
-            return this.fastmonCollectorService.getApplications(this.organizationId)
+            return this.fastmonCollectorService
+                .getApplications(this.organizationId)
                 .then((response) => {
                     this.applications = response.applications || [];
                 })
@@ -152,18 +181,28 @@ Component.register('fastmon-collector-connection-provisioning', {
         // Both hand the application on rather than only announcing that there is one:
         // it is what the panel needs to switch, and the server has already sent it.
         createApplication() {
-            this.busy(() => this.fastmonCollectorService.createApplication({
-                organizationId: this.organizationId,
-                name: this.applicationName,
-                environment: this.environment,
-                preset: this.preset,
-            }).then((response) => this.$emit('linked', response.application)));
+            this.busy(() =>
+                this.fastmonCollectorService
+                    .createApplication({
+                        organizationId: this.organizationId,
+                        name: this.applicationName,
+                        environment: this.environment,
+                        preset: this.preset,
+                    })
+                    .then((response) =>
+                        this.$emit('linked', response.application)
+                    )
+            );
         },
 
         attachApplication(applicationId) {
-            this.busy(() => this.fastmonCollectorService
-                .attachApplication(this.organizationId, applicationId)
-                .then((response) => this.$emit('linked', response.application)));
+            this.busy(() =>
+                this.fastmonCollectorService
+                    .attachApplication(this.organizationId, applicationId)
+                    .then((response) =>
+                        this.$emit('linked', response.application)
+                    )
+            );
         },
 
         busy(action) {

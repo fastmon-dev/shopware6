@@ -53,17 +53,23 @@ Component.register('fastmon-collector-collection', {
                 {
                     value: MODES.DEFAULT,
                     name: this.$t('fastmon-collector.collection.modeDefault'),
-                    description: this.$t('fastmon-collector.collection.modeDefaultHint'),
+                    description: this.$t(
+                        'fastmon-collector.collection.modeDefaultHint'
+                    ),
                 },
                 {
                     value: MODES.CUSTOM,
                     name: this.$t('fastmon-collector.collection.modeCustom'),
-                    description: this.$t('fastmon-collector.collection.modeCustomHint'),
+                    description: this.$t(
+                        'fastmon-collector.collection.modeCustomHint'
+                    ),
                 },
                 {
                     value: MODES.RELATIVE,
                     name: this.$t('fastmon-collector.collection.modeRelative'),
-                    description: this.$t('fastmon-collector.collection.modeRelativeHint'),
+                    description: this.$t(
+                        'fastmon-collector.collection.modeRelativeHint'
+                    ),
                 },
             ];
         },
@@ -77,25 +83,31 @@ Component.register('fastmon-collector-collection', {
         },
 
         storefrontOrigins() {
-            return this.status === null ? [] : (this.status.storefrontOrigins || []);
+            return this.status === null
+                ? []
+                : this.status.storefrontOrigins || [];
         },
 
         checkedDomains() {
-            return this.status === null ? [] : (this.status.domains || []);
+            return this.status === null ? [] : this.status.domains || [];
         },
 
         /** The label of the mode being considered, for the sentence explaining the block. */
         selectedModeLabel() {
-            const option = this.modeOptions.find((candidate) => candidate.value === this.selectedMode);
+            const option = this.modeOptions.find(
+                (candidate) => candidate.value === this.selectedMode
+            );
 
             return option ? option.name : this.selectedMode;
         },
 
         /** A result only counts for the mode it was taken against. */
         checkedThisMode() {
-            return this.status !== null
-                && this.status.checked === true
-                && this.status.checkedMode === this.selectedMode;
+            return (
+                this.status !== null &&
+                this.status.checked === true &&
+                this.status.checkedMode === this.selectedMode
+            );
         },
 
         needsProof() {
@@ -108,7 +120,10 @@ Component.register('fastmon-collector-collection', {
                 return false;
             }
 
-            return !this.needsProof || (this.checkedThisMode && this.status.ready === true);
+            return (
+                !this.needsProof ||
+                (this.checkedThisMode && this.status.ready === true)
+            );
         },
 
         canCheck() {
@@ -116,7 +131,10 @@ Component.register('fastmon-collector-collection', {
                 return false;
             }
 
-            return this.selectedMode !== MODES.CUSTOM || this.customDomain.trim() !== '';
+            return (
+                this.selectedMode !== MODES.CUSTOM ||
+                this.customDomain.trim() !== ''
+            );
         },
     },
 
@@ -142,9 +160,12 @@ Component.register('fastmon-collector-collection', {
                 return '';
             }
 
-            return this.$t(`fastmon-collector.collection.reason.${domain.reason}`, {
-                detail: domain.detail || '',
-            });
+            return this.$t(
+                `fastmon-collector.collection.reason.${domain.reason}`,
+                {
+                    detail: domain.detail || '',
+                }
+            );
         },
 
         load(probeMode = null) {
@@ -180,7 +201,12 @@ Component.register('fastmon-collector-collection', {
             // A result taken against another mode - or another domain - says nothing
             // about this one.
             if (this.status !== null) {
-                this.status = { ...this.status, checked: false, checkedMode: '', domains: [] };
+                this.status = {
+                    ...this.status,
+                    checked: false,
+                    checkedMode: '',
+                    domains: [],
+                };
             }
         },
 
@@ -188,10 +214,9 @@ Component.register('fastmon-collector-collection', {
             this.isChecking = true;
             this.resetError();
 
-            return this.load(this.selectedMode)
-                .finally(() => {
-                    this.isChecking = false;
-                });
+            return this.load(this.selectedMode).finally(() => {
+                this.isChecking = false;
+            });
         },
 
         apply() {
@@ -215,7 +240,8 @@ Component.register('fastmon-collector-collection', {
             this.isBusy = true;
             this.resetError();
 
-            return this.fastmonCollectorService.generateProxySecret()
+            return this.fastmonCollectorService
+                .generateProxySecret()
                 .then((response) => {
                     // Shown once and never stored here: it belongs in the proxy config.
                     this.proxySecret = response.proxySecret;
