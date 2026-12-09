@@ -169,7 +169,7 @@ of nothing:
 | `fm-origin-age` | how old the served copy is, in seconds, on a hit |
 | `fm-backend` | total PHP wall time |
 | `fm-render` | template render time, measured by the plugin because no profiler extension reports it |
-| `fm-pagetype` | the page type, derived from the dispatched route |
+| `fm-pagetype` | the page type, derived from the dispatched route, on a hit from the stored copy |
 | `fm-host` | which machine answered |
 | `fm-loggedin` | whether a customer was authenticated |
 

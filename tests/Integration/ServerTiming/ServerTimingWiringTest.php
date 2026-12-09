@@ -8,6 +8,7 @@ use PHPUnit\Framework\TestCase;
 use Shopware\Core\Framework\Test\TestCaseBase\IntegrationTestBehaviour;
 use Shopware\Core\System\SystemConfig\SystemConfigService;
 use Shopware\Storefront\Test\Controller\StorefrontControllerTestBehaviour;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * One real storefront request, through the HTTP cache kernel that dispatches
@@ -65,7 +66,31 @@ final class ServerTimingWiringTest extends TestCase
         self::assertStringContainsString('fm-loggedin;desc=no', $header);
     }
 
+    public function testACacheHitCarriesThePageTheStoredCopyWasRenderedAs(): void
+    {
+        // The second request is answered from Shopware's cache, where no controller runs.
+        // The page type and login state come back from the stored copy, and the internal
+        // headers that carried them stay inside the server.
+        $this->systemConfig()->set(self::LOGGED_IN_KEY, true);
+
+        $this->homepageHeader();
+        $response = $this->homepage(clearCache: false);
+        $header = (string) $response->headers->get('Server-Timing');
+
+        self::assertStringContainsString('fm-origin-cache;desc=hit', $header);
+        self::assertStringContainsString('fm-pagetype;desc=home', $header);
+        self::assertStringContainsString('fm-loggedin;desc=no', $header);
+        self::assertStringNotContainsString('fm-render', $header);
+        self::assertFalse($response->headers->has(RequestInsights::PAGE_TYPE_HEADER));
+        self::assertFalse($response->headers->has(RequestInsights::LOGGED_IN_HEADER));
+    }
+
     private function homepageHeader(): string
+    {
+        return (string) $this->homepage()->headers->get('Server-Timing');
+    }
+
+    private function homepage(bool $clearCache = true): Response
     {
         // The kernel is shared across tests and Shopware's test kernel does not run the
         // services resetter between requests, so what a previous page left behind is
@@ -73,13 +98,16 @@ final class ServerTimingWiringTest extends TestCase
         $insights = static::getContainer()->get(RequestInsights::class);
         self::assertInstanceOf(RequestInsights::class, $insights);
         $insights->reset();
-        $this->clearCacheData();
+
+        if ($clearCache) {
+            $this->clearCacheData();
+        }
 
         $response = $this->request('GET', '', []);
 
         self::assertSame(200, $response->getStatusCode());
 
-        return (string) $response->headers->get('Server-Timing');
+        return $response;
     }
 
     private function systemConfig(): SystemConfigService

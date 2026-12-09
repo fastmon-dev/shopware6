@@ -136,6 +136,44 @@ class ServerTimingSubscriberTest extends TestCase
         self::assertStringNotContainsString('fm-render', (string) $response->headers->get('Server-Timing'));
     }
 
+    public function testACacheHitReportsThePageTheStoredCopyWasRenderedAs(): void
+    {
+        // No controller runs on a hit, so the page type and the login state come from
+        // the stored copy. Without them a warm shop sends `fm-pagetype` on misses only.
+        $request = $this->request();
+        $request->attributes->set(CacheStatusResolver::HIT_ATTRIBUTE, true);
+        $response = $this->html();
+        $response->headers->set(RequestInsights::PAGE_TYPE_HEADER, 'category');
+        $response->headers->set(RequestInsights::LOGGED_IN_HEADER, 'no');
+
+        $this->subscriber([], available: false, config: ['serverTimingLoggedIn' => true])
+            ->onBeforeSendResponse(new BeforeSendResponseEvent($request, $response));
+
+        $header = (string) $response->headers->get('Server-Timing');
+
+        self::assertStringContainsString('fm-origin-cache;desc=hit', $header);
+        self::assertStringContainsString('fm-pagetype;desc=category', $header);
+        self::assertStringContainsString('fm-loggedin;desc=no', $header);
+        self::assertStringNotContainsString('fm-render', $header);
+        self::assertFalse($response->headers->has(RequestInsights::PAGE_TYPE_HEADER));
+        self::assertFalse($response->headers->has(RequestInsights::LOGGED_IN_HEADER));
+    }
+
+    public function testTheStashIsStrippedEvenWithTheHeaderTurnedOff(): void
+    {
+        // Internal headers, not part of the feature: they go whatever the config says.
+        $response = $this->html();
+        $response->headers->set(RequestInsights::PAGE_TYPE_HEADER, 'category');
+        $response->headers->set(RequestInsights::LOGGED_IN_HEADER, 'no');
+
+        $this->subscriber([], config: ['serverTiming' => false])
+            ->onBeforeSendResponse(new BeforeSendResponseEvent($this->request(), $response));
+
+        self::assertFalse($response->headers->has('Server-Timing'));
+        self::assertFalse($response->headers->has(RequestInsights::PAGE_TYPE_HEADER));
+        self::assertFalse($response->headers->has(RequestInsights::LOGGED_IN_HEADER));
+    }
+
     public function testWritesTheHeaderOnACacheMiss(): void
     {
         $subscriber = $this->subscriber(['rdbms' => 42.5]);

@@ -64,6 +64,28 @@ Not in `kernel.response`, because Shopware's HTTP cache sits outside the kernel.
 reasoning belongs with the listener that makes the choice and stays there, at
 `Fastmon\Collector\Subscriber\ServerTimingSubscriber`.
 
+## Why the page type and login state survive a cache hit
+
+The collector's contract wants `fm-pagetype` and `fm-loggedin` on every response, hits
+included, and on a warm shop hits are most pageviews. Both are only observable while the
+storefront controller runs, which it does not on a hit. The body-class ruleset covers some
+of that gap, but it reads classes a theme can change, so the route is the better source.
+
+So the page carries them into the cache itself. The pass that renders the page writes them
+as two internal response headers, `fastmon-collector-page-type` and
+`fastmon-collector-logged-in`, before Shopware stores the response. On a hit
+`ServerTimingSubscriber` reads them back from the stored copy, and on every response, hit
+or miss, header switched on or off, it removes them before the response leaves. Shopware's
+own `sw-cache-tags` takes the same route.
+
+The login state may be carried because Shopware keys its cache by it (`logged-in` and
+`not-logged-in` are separate variants of `sw-cache-hash`), so a page rendered for a
+logged-in customer is only served to one. The render time is not carried: on a hit nothing
+was rendered.
+
+Copies stored by a plugin version before this have neither header and report no page type
+on a hit until they expire or the HTTP cache is cleared.
+
 ## Why the layer breakdown needs Tideways
 
 The per-layer numbers come from `\Tideways\Profiler::getLayerMetrics()`, which hands back
