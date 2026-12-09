@@ -43,6 +43,9 @@ use Symfony\Component\HttpFoundation\Response;
  * writer's stripping is still needed for an *external* cache, which hands back whatever
  * we sent on its own hits.
  *
+ * What does go into the cached copy, on purpose, is the page type and the login state,
+ * as two internal headers this listener strips again. See `RequestInsights`.
+ *
  * ## Exactly one write point
  *
  * There is deliberately no `kernel.response` listener alongside this one. `http_kernel`
@@ -81,13 +84,24 @@ final class ServerTimingSubscriber implements EventSubscriberInterface
     {
         $request = $event->getRequest();
 
+        $response = $event->getResponse();
+
+        // First, before any early return: the stashed page headers are internal and go
+        // on every response, whatever the config says. On a hit this is also where the
+        // page type comes back from the stored copy.
+        try {
+            $this->insights->restoreFrom($response);
+        } catch (\Throwable $e) {
+            $this->logger->warning('fastmon: could not read the cached page insights', ['exception' => $e]);
+        }
+
         // ESI sub-requests are handled by the same kernel method. Their headers are
         // discarded when the fragment is embedded, so writing one is pure waste.
         if ($request->attributes->has('_sw_esi')) {
             return;
         }
 
-        $this->apply($request, $event->getResponse());
+        $this->apply($request, $response);
     }
 
     private function apply(Request $request, Response $response): void

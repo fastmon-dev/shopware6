@@ -1,4 +1,7 @@
-const { Application, Classes: { ApiService } } = Shopware;
+const {
+    Application,
+    Classes: { ApiService },
+} = Shopware;
 
 /**
  * The admin module's client for the plugin's own admin API.
@@ -10,7 +13,11 @@ const { Application, Classes: { ApiService } } = Shopware;
  * worse. `unwrap()` is what turns that convention back into a rejected promise.
  */
 class FastmonCollectorService extends ApiService {
-    constructor(httpClient, loginService, apiEndpoint = '_action/fastmon-collector') {
+    constructor(
+        httpClient,
+        loginService,
+        apiEndpoint = '_action/fastmon-collector'
+    ) {
         super(httpClient, loginService, apiEndpoint);
         this.name = 'fastmonCollectorService';
     }
@@ -48,7 +55,10 @@ class FastmonCollectorService extends ApiService {
     }
 
     attachApplication(organizationId, applicationId) {
-        return this.write('/applications/attach', { organizationId, applicationId });
+        return this.write('/applications/attach', {
+            organizationId,
+            applicationId,
+        });
     }
 
     getSites() {
@@ -75,14 +85,23 @@ class FastmonCollectorService extends ApiService {
 
     read(path, params = {}) {
         return this.httpClient
-            .get(`${this.getApiBasePath()}${path}`, { params, headers: this.getBasicHeaders() })
-            .then((response) => this.unwrap(ApiService.handleResponse(response)));
+            .get(`${this.getApiBasePath()}${path}`, {
+                params,
+                headers: this.getBasicHeaders(),
+            })
+            .then((response) =>
+                this.unwrap(ApiService.handleResponse(response))
+            );
     }
 
     write(path, payload = {}) {
         return this.httpClient
-            .post(`${this.getApiBasePath()}${path}`, payload, { headers: this.getBasicHeaders() })
-            .then((response) => this.unwrap(ApiService.handleResponse(response)));
+            .post(`${this.getApiBasePath()}${path}`, payload, {
+                headers: this.getBasicHeaders(),
+            })
+            .then((response) =>
+                this.unwrap(ApiService.handleResponse(response))
+            );
     }
 
     /**
@@ -95,7 +114,8 @@ class FastmonCollectorService extends ApiService {
             const error = new Error(data.error || 'Unknown fastmon error');
             error.reconnect = data.reconnect === true;
             error.pendingApproval = data.pendingApproval === true;
-            error.permission = typeof data.permission === 'string' ? data.permission : '';
+            error.permission =
+                typeof data.permission === 'string' ? data.permission : '';
             error.notReady = data.notReady === true;
             error.unsupported = data.unsupported === true;
             error.domains = data.domains || [];
@@ -107,9 +127,13 @@ class FastmonCollectorService extends ApiService {
     }
 }
 
-Application.addServiceProvider('fastmonCollectorService', (container) => new FastmonCollectorService(
-    Application.getContainer('init').httpClient,
-    container.loginService,
-));
+Application.addServiceProvider(
+    'fastmonCollectorService',
+    (container) =>
+        new FastmonCollectorService(
+            Application.getContainer('init').httpClient,
+            container.loginService
+        )
+);
 
 export default FastmonCollectorService;

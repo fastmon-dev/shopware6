@@ -2,6 +2,7 @@
 
 namespace Fastmon\Collector\ServerTiming;
 
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Contracts\Service\ResetInterface;
 
 /**
@@ -34,9 +35,31 @@ use Symfony\Contracts\Service\ResetInterface;
  * What separates them is that only a page route maps to a page type. So the first pass
  * that produces one owns the request, and everything after it is ignored - which is also
  * what keeps the render time from being the footer's.
+ *
+ * ## Across the full page cache
+ *
+ * On a cache hit no controller runs, so nothing would be observed at all. The page type
+ * and the login state are facts about the stored page rather than about the request
+ * that rendered it, so they travel inside the cached copy: `stashOn()` writes them as
+ * internal response headers before Shopware stores the page, `restoreFrom()` reads
+ * them back on the hit and strips them from every response, hit or miss, so a
+ * visitor never receives them. Shopware's own `sw-cache-tags` takes the same route.
+ *
+ * The login state can be carried because Shopware keys the cache by it: a page rendered
+ * for a logged-in customer is only served to logged-in customers. The render time is
+ * not carried, because nothing was rendered for the request that gets the copy.
  */
 final class RequestInsights implements ResetInterface
 {
+    /** Internal response header carrying the page type inside the cached copy. */
+    public const PAGE_TYPE_HEADER = 'fastmon-collector-page-type';
+
+    /** Internal response header carrying the login state inside the cached copy. */
+    public const LOGGED_IN_HEADER = 'fastmon-collector-logged-in';
+
+    /** The longest page type the collector keeps, see its `fm-pagetype` handling. */
+    private const PAGE_TYPE_MAX_LENGTH = 32;
+
     /** Wall time spent rendering the template, in milliseconds. */
     private ?float $renderMilliseconds = null;
 
@@ -71,12 +94,68 @@ final class RequestInsights implements ResetInterface
     /**
      * Close the render measurement. Only the first call counts, for the same reason
      * `beginPage()` only accepts the first page.
+     *
+     * @return bool whether this call closed it, which makes its response the page's own
      */
-    public function endRender(): void
+    public function endRender(): bool
     {
         if ($this->renderStart > 0.0 && $this->renderMilliseconds === null) {
             $this->renderMilliseconds = (microtime(true) - $this->renderStart) * 1000;
+
+            return true;
         }
+
+        return false;
+    }
+
+    /**
+     * Write the page type and login state into the page's response, so the copy the
+     * full page cache stores carries them to every later hit.
+     */
+    public function stashOn(Response $response): void
+    {
+        if ($this->pageType === null) {
+            return;
+        }
+
+        $response->headers->set(self::PAGE_TYPE_HEADER, $this->pageType);
+
+        if ($this->loggedIn !== null) {
+            $response->headers->set(self::LOGGED_IN_HEADER, $this->loggedIn ? 'yes' : 'no');
+        }
+    }
+
+    /**
+     * Take back what `stashOn()` wrote, and strip it from the response either way.
+     *
+     * On a miss the page claimed the request already and the headers only go. On a hit
+     * nothing claimed it, and the stored copy is the only witness of what the page was.
+     * No render time comes with it, so `renderMilliseconds()` stays null on a hit.
+     */
+    public function restoreFrom(Response $response): void
+    {
+        $pageType = $response->headers->get(self::PAGE_TYPE_HEADER);
+        $loggedIn = $response->headers->get(self::LOGGED_IN_HEADER);
+
+        $response->headers->remove(self::PAGE_TYPE_HEADER);
+        $response->headers->remove(self::LOGGED_IN_HEADER);
+
+        if ($this->pageType !== null || !\is_string($pageType)) {
+            return;
+        }
+
+        // Ours, but read back from a cache: a value this class would not have written
+        // is dropped rather than published.
+        if (preg_match('/^[a-z][a-z0-9_-]*$/', $pageType) !== 1 || \strlen($pageType) > self::PAGE_TYPE_MAX_LENGTH) {
+            return;
+        }
+
+        $this->pageType = $pageType;
+        $this->loggedIn = match ($loggedIn) {
+            'yes' => true,
+            'no' => false,
+            default => null,
+        };
     }
 
     public function renderMilliseconds(): ?float

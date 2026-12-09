@@ -77,7 +77,8 @@ Component.register('fastmon-collector-connection', {
          * with a message from the API rather than from this panel.
          */
         missingScopes() {
-            return this.status !== null && Array.isArray(this.status.missingScopes)
+            return this.status !== null &&
+                Array.isArray(this.status.missingScopes)
                 ? this.status.missingScopes
                 : [];
         },
@@ -95,12 +96,15 @@ Component.register('fastmon-collector-connection', {
         load(verify = false) {
             this.isLoading = true;
 
-            return this.fastmonCollectorService.getStatus(verify)
+            return this.fastmonCollectorService
+                .getStatus(verify)
                 .then((status) => {
                     // Which application the storefront reports for is what the other
                     // panels depend on, so a change to it is announced rather than
                     // waiting for the merchant to reload the page.
-                    const linkChanged = this.status !== null && this.status.sourceHash !== status.sourceHash;
+                    const linkChanged =
+                        this.status !== null &&
+                        this.status.sourceHash !== status.sourceHash;
 
                     this.status = status;
                     this.error = status.error || null;
@@ -119,7 +123,10 @@ Component.register('fastmon-collector-connection', {
                     }
 
                     // Linked and healthy: show which domains fastmon has actually seen.
-                    if (status.provisioned && status.applicationValid !== false) {
+                    if (
+                        status.provisioned &&
+                        status.applicationValid !== false
+                    ) {
                         return this.loadSites();
                     }
 
@@ -136,7 +143,8 @@ Component.register('fastmon-collector-connection', {
         loadSites() {
             // The domains fastmon has seen. Failing to load them must not take the rest
             // of the panel with it - they are information, not state.
-            return this.fastmonCollectorService.getSites()
+            return this.fastmonCollectorService
+                .getSites()
                 .then((response) => {
                     this.sites = response.sites || [];
                 })
@@ -177,8 +185,11 @@ Component.register('fastmon-collector-connection', {
         },
 
         disconnect() {
-            this.busy(() => this.fastmonCollectorService.disconnect()
-                .then(() => this.load(false)));
+            this.busy(() =>
+                this.fastmonCollectorService
+                    .disconnect()
+                    .then(() => this.load(false))
+            );
         },
 
         busy(action) {

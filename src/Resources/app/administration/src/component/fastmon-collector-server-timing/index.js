@@ -37,9 +37,8 @@ Component.register('fastmon-collector-server-timing', {
          * not installed", and those call for different fixes.
          */
         sources() {
-            return this.status === null ? [] : (this.status.providers || []);
+            return this.status === null ? [] : this.status.providers || [];
         },
-
     },
 
     created() {
@@ -51,12 +50,14 @@ Component.register('fastmon-collector-server-timing', {
             this.isLoading = true;
             this.error = null;
 
-            return this.fastmonCollectorService.getServerTimingStatus()
+            return this.fastmonCollectorService
+                .getServerTimingStatus()
                 .then((status) => {
                     this.status = status;
                 })
                 .catch((error) => {
-                    this.error = error && error.message ? error.message : String(error);
+                    this.error =
+                        error && error.message ? error.message : String(error);
                 })
                 .finally(() => {
                     this.isLoading = false;
@@ -68,8 +69,9 @@ Component.register('fastmon-collector-server-timing', {
         },
 
         sourceState(source) {
-            return this.$t(`fastmon-collector.serverTiming.state.${source.state}`);
+            return this.$t(
+                `fastmon-collector.serverTiming.state.${source.state}`
+            );
         },
-
     },
 });

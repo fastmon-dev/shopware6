@@ -20,7 +20,10 @@ export function connectionChanged() {
             listener();
         } catch (error) {
             // One panel failing to react must not stop the next one from being told.
-            console.error('fastmon: a panel failed to react to a connection change', error);
+            console.error(
+                'fastmon: a panel failed to react to a connection change',
+                error
+            );
         }
     });
 }

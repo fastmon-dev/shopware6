@@ -13,10 +13,11 @@ use Symfony\Component\HttpKernel\KernelEvents;
  * Records the few things about a storefront request that only the controller knows.
  *
  * None of it is recoverable afterwards, and on a full-page-cache hit none of it happens
- * at all - which is correct rather than a gap: fastmon classifies the page type from the
- * body classes of the cached HTML, and `PageTypeResolver` produces exactly the values
- * that ruleset produces, so the two cannot disagree. A render time is simply absent on a
- * hit, because nothing was rendered.
+ * at all. So the page's own response gets the page type and login state stashed into it
+ * before Shopware stores it, and a hit reads them back from the stored copy, see
+ * `RequestInsights`. Without that a warm shop, where hits are most pageviews, would
+ * send `fm-pagetype` on the minority only. A render time is simply absent on a hit,
+ * because nothing was rendered.
  *
  * There is deliberately no per-request reset here. A page and its own pagelets arrive as
  * separate passes through the inner kernel, so anything reset on `kernel.request` would
@@ -63,8 +64,10 @@ final class StorefrontInsightSubscriber implements EventSubscriberInterface
 
     public function onResponse(ResponseEvent $event): void
     {
-        if ($event->isMainRequest()) {
-            $this->insights->endRender();
+        // The pass that closes the render is the page's own, so its response is the one
+        // the cache stores for this URL. A pagelet's response is not.
+        if ($event->isMainRequest() && $this->insights->endRender()) {
+            $this->insights->stashOn($event->getResponse());
         }
     }
 }

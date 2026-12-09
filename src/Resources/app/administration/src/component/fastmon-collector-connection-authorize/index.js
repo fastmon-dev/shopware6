@@ -1,5 +1,9 @@
 import template from './fastmon-collector-connection-authorize.html.twig';
-import { rememberAttempt, takeCallback, forget } from '../../util/oauth-callback';
+import {
+    rememberAttempt,
+    takeCallback,
+    forget,
+} from '../../util/oauth-callback';
 
 const { Component } = Shopware;
 
@@ -51,7 +55,12 @@ Component.register('fastmon-collector-connection-authorize', {
     methods: {
         connect() {
             if (!rememberAttempt()) {
-                this.$emit('error', new Error(this.$t('fastmon-collector.connect.noSessionStorage')));
+                this.$emit(
+                    'error',
+                    new Error(
+                        this.$t('fastmon-collector.connect.noSessionStorage')
+                    )
+                );
 
                 return;
             }
@@ -61,26 +70,29 @@ Component.register('fastmon-collector-connection-authorize', {
             // registers anything with it.
             const location = `${window.location.origin}${window.location.pathname}`;
 
-            this.busy(() => this.fastmonCollectorService.startAuthorization(location)
-                .then((response) => {
-                    // Leaving the page, so the loading state stays on until it goes.
-                    window.location.assign(response.authorizeUrl);
-                })
-                .catch((error) => {
-                    forget();
+            this.busy(() =>
+                this.fastmonCollectorService
+                    .startAuthorization(location)
+                    .then((response) => {
+                        // Leaving the page, so the loading state stays on until it goes.
+                        window.location.assign(response.authorizeUrl);
+                    })
+                    .catch((error) => {
+                        forget();
 
-                    if (error.unsupported) {
-                        // Not something the merchant can retry: this shop has no address
-                        // fastmon may send a code to, so the key field is the way in.
-                        this.unsupported = true;
-                        this.unsupportedReason = error.message;
-                        this.showToken = true;
+                        if (error.unsupported) {
+                            // Not something the merchant can retry: this shop has no address
+                            // fastmon may send a code to, so the key field is the way in.
+                            this.unsupported = true;
+                            this.unsupportedReason = error.message;
+                            this.showToken = true;
 
-                        return;
-                    }
+                            return;
+                        }
 
-                    throw error;
-                }));
+                        throw error;
+                    })
+            );
         },
 
         /** The other side of the redirect: true only on the load right after a consent screen. */
@@ -91,17 +103,23 @@ Component.register('fastmon-collector-connection-authorize', {
                 return;
             }
 
-            this.busy(() => this.fastmonCollectorService.completeAuthorization(callback)
-                .then(() => this.$emit('connected')));
+            this.busy(() =>
+                this.fastmonCollectorService
+                    .completeAuthorization(callback)
+                    .then(() => this.$emit('connected'))
+            );
         },
 
         connectWithToken() {
-            this.busy(() => this.fastmonCollectorService.connectWithToken(this.token)
-                .then(() => {
-                    // Never keep the pasted secret in component state once it is stored.
-                    this.token = '';
-                    this.$emit('connected');
-                }));
+            this.busy(() =>
+                this.fastmonCollectorService
+                    .connectWithToken(this.token)
+                    .then(() => {
+                        // Never keep the pasted secret in component state once it is stored.
+                        this.token = '';
+                        this.$emit('connected');
+                    })
+            );
         },
 
         busy(action) {

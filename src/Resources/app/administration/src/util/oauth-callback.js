@@ -91,7 +91,9 @@ export function captureCallback() {
     // Drops the query - an authorization code has no business staying in the address bar,
     // in the history, or in a bookmark - and lands back on the page the merchant left.
     // A real navigation rather than a hash change, because the query is going away too.
-    window.location.replace(window.location.pathname + (pending.returnTo || DEFAULT_RETURN));
+    window.location.replace(
+        window.location.pathname + (pending.returnTo || DEFAULT_RETURN)
+    );
 }
 
 /**
