@@ -60,11 +60,8 @@ final class AdminApiControllerTest extends TestCase
     {
         $browser = $this->getBrowser(true, [], ['product:read']);
 
-        $browser->request('GET', self::STATUS);
-        self::assertSame(Response::HTTP_FORBIDDEN, $browser->getResponse()->getStatusCode());
-
-        $browser->request('POST', self::DISCONNECT);
-        self::assertSame(Response::HTTP_FORBIDDEN, $browser->getResponse()->getStatusCode());
+        self::assertSame(Response::HTTP_FORBIDDEN, $this->statusOf($browser, 'GET', self::STATUS));
+        self::assertSame(Response::HTTP_FORBIDDEN, $this->statusOf($browser, 'POST', self::DISCONNECT));
     }
 
     public function testReadingNeedsReadAndWritingNeedsUpdate(): void
@@ -80,16 +77,12 @@ final class AdminApiControllerTest extends TestCase
 
         // Read does not imply write: the credential is exactly as sensitive as the
         // payment credentials next to it.
-        $browser->request('POST', self::DISCONNECT);
-        self::assertSame(Response::HTTP_FORBIDDEN, $browser->getResponse()->getStatusCode());
+        self::assertSame(Response::HTTP_FORBIDDEN, $this->statusOf($browser, 'POST', self::DISCONNECT));
 
         // Starting a connection registers this shop with fastmon and writes a client id,
         // so it belongs on the same side of the gate.
-        $browser->request('POST', self::CONNECT_START);
-        self::assertSame(Response::HTTP_FORBIDDEN, $browser->getResponse()->getStatusCode());
-
-        $browser->request('POST', self::CONNECT_CALLBACK);
-        self::assertSame(Response::HTTP_FORBIDDEN, $browser->getResponse()->getStatusCode());
+        self::assertSame(Response::HTTP_FORBIDDEN, $this->statusOf($browser, 'POST', self::CONNECT_START));
+        self::assertSame(Response::HTTP_FORBIDDEN, $this->statusOf($browser, 'POST', self::CONNECT_CALLBACK));
     }
 
     public function testTheUpdatePrivilegeOpensTheWriteRoutes(): void
@@ -248,6 +241,21 @@ final class AdminApiControllerTest extends TestCase
         $body = $this->json($browser);
         self::assertFalse($body['success']);
         self::assertSame('Unknown collection mode.', $body['error']);
+    }
+
+    /**
+     * One request and the status it answered with.
+     *
+     * Through a method because phpstan does not forget a status it has already seen
+     * across `$browser->request()`: two 403 assertions in a row on the same expression
+     * read to it as an assertion that is always true. Passing the browser along is what
+     * tells it the response may have changed.
+     */
+    private function statusOf(TestBrowser $browser, string $method, string $route): int
+    {
+        $browser->request($method, $route);
+
+        return $browser->getResponse()->getStatusCode();
     }
 
     private function assertReconnect(TestBrowser $browser, string $route): void
